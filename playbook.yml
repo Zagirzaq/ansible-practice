@@ -1,17 +1,32 @@
 ---
-- name: Установка и запуск Nginx
+- name: Настройка веб-сайта через переменные и шаблоны
   hosts: webservers
   become: true
-  tasks:
-    - name: Установка пакета Nginx
-      ansible.builtin.apt:
-        name: nginx
-        state: present
-        update_cache: true
-        cache_valid_time: 3600
+  vars:
+    app_name: "Обновленный Портал"
+    root_dir: "/var/www/my_site"
+    nginx_port: 8082
 
-    - name: Включение и запуск службы Nginx
+  tasks:
+    - name: 1. Создание каталога назначения для сайта
+      ansible.builtin.file:
+        path: "{{ root_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: 2. Формирование HTML-страницы из шаблона
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ root_dir }}/index.html"
+        mode: '0644'
+
+    - name: 3. Формирование конфигурации Nginx из шаблона
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: "/etc/nginx/conf.d/{{ app_name | regex_replace(' ', '_') }}.conf"
+        mode: '0644'
+
+    - name: 4. Перечитаем конфигурацию Nginx
       ansible.builtin.service:
         name: nginx
-        state: started
-        enabled: true
+        state: reloaded

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ app_name }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f4f4f9; }
+        h1 { color: #2f5496; }
+        .info { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <div class="info">
+        <h1>Добро пожаловать на {{ app_name }}!</h1>
+        <p>Страница сгенерирована через <strong>Ansible Jinja2 Template</strong>.</p>
+        <p><strong>Рабочий порт Nginx:</strong> {{ nginx_port }}</p>
+        <p><strong>Корневой каталог:</strong> {{ root_dir }}</p>
+    </div>
+</body>
+</html>

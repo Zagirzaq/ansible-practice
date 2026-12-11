@@ -1,32 +1,54 @@
 ---
-- name: Настройка веб-сайта через переменные и шаблоны
+- name: Оптимизированная настройка веб-сайта (Тема 10)
   hosts: webservers
   become: true
   vars:
-    app_name: "Обновленный Портал"
+    app_name: "Оптимизированный Портал"
     root_dir: "/var/www/my_site"
     nginx_port: 8082
+    required_packages:
+      - nginx
+      - git
+      - curl
+    site_directories:
+      - "{{ root_dir }}"
+      - "/var/log/my_site"
 
   tasks:
-    - name: 1. Создание каталога назначения для сайта
-      ansible.builtin.file:
-        path: "{{ root_dir }}"
-        state: directory
-        mode: '0755'
+    - name: Блок задач настройки веб-сервера
+      block:
+        - name: 1. Установка необходимых пакетов через цикл
+          ansible.builtin.apt:
+            name: "{{ item }}"
+            state: present
+            update_cache: yes
+          loop: "{{ required_packages }}"
 
-    - name: 2. Формирование HTML-страницы из шаблона
-      ansible.builtin.template:
-        src: templates/index.html.j2
-        dest: "{{ root_dir }}/index.html"
-        mode: '0644'
+        - name: 2. Создание каталогов через цикл
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: '0755'
+          loop: "{{ site_directories }}"
 
-    - name: 3. Формирование конфигурации Nginx из шаблона
-      ansible.builtin.template:
-        src: templates/nginx.conf.j2
-        dest: "/etc/nginx/conf.d/{{ app_name | regex_replace(' ', '_') }}.conf"
-        mode: '0644'
+        - name: 3. Формирование HTML-страницы из шаблона
+          ansible.builtin.template:
+            src: templates/index.html.j2
+            dest: "{{ root_dir }}/index.html"
+            mode: '0644'
 
-    - name: 4. Перечитаем конфигурацию Nginx
+        - name: 4. Формирование конфигурации Nginx из шаблона
+          ansible.builtin.template:
+            src: templates/nginx.conf.j2
+            dest: "/etc/nginx/conf.d/{{ app_name | regex_replace(' ', '_') }}.conf"
+            mode: '0644'
+          notify: "reconfigure nginx"
+
+      when: ansible_facts['os_family'] == "Debian"
+
+  handlers:
+    - name: Перечитать конфигурацию Nginx
       ansible.builtin.service:
         name: nginx
         state: reloaded
+      listen: "reconfigure nginx"
